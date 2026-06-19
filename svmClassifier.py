@@ -5,7 +5,7 @@ class LinearSVM:
         self.learning_rate = learning_rate
         self.lambda_param = lambda_param
         self.n_iterations = n_iterations
-        
+
         self.weights = None
         self.bias = None
 
@@ -70,6 +70,7 @@ class KernalSVMClassifier:
             raise ValueError(f"Undefined Kernal: {self.kernal}. Available are 'linear', 'poly' and 'rbf'")  
 
     def fit(self, X, Y):
+        Y = np.where(Y <= 0, -1, 1)
         self.X_train = X
         self.Y_train = Y
 
@@ -101,7 +102,7 @@ class KernalSVMClassifier:
         K_test  = self._kernal(X, self.X_train)
         predict = np.dot(K_test, self.alpha) + self.bias
         Y_pred = np.sign(predict)
-
+        Y_pred = np.where(Y_pred <= 0, 0, 1)
         return Y_pred
         
 

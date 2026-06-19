@@ -40,33 +40,34 @@ class LogisticRegression:
         return np.array(Y_pred)
 
 # Test
-from sklearn.model_selection import train_test_split
-from sklearn.datasets import make_classification
-from sklearn.metrics import accuracy_score
+if __name__ == "__main__":
+    from sklearn.model_selection import train_test_split
+    from sklearn.datasets import make_classification
+    from sklearn.metrics import accuracy_score
 
-X, Y = make_classification(n_samples=1000, n_features=2, n_redundant=0, n_clusters_per_class=1, n_classes=2, random_state=73)
-X_train, X_test, Y_train, Y_test = train_test_split(X, Y, test_size=0.2, random_state=43)
+    X, Y = make_classification(n_samples=1000, n_features=2, n_redundant=0, n_clusters_per_class=1, n_classes=2, random_state=73)
+    X_train, X_test, Y_train, Y_test = train_test_split(X, Y, test_size=0.2, random_state=43)
 
-model = LogisticRegression(learning_rate=0.1, n_iterations=1000)
-print("Model is now training...")
-model.fit(X_train, Y_train)
-predictions = model.predict(X_test)
+    model = LogisticRegression(learning_rate=0.1, n_iterations=1000)
+    print("Model is now training...")
+    model.fit(X_train, Y_train)
+    predictions = model.predict(X_test)
 
-print(f"Accuracy Score: {accuracy_score(Y_test, predictions) * 100:.2f}%")
+    print(f"Accuracy Score: {accuracy_score(Y_test, predictions) * 100:.2f}%")
 
-import matplotlib.pyplot as plt
+    import matplotlib.pyplot as plt
 
-plt.figure(figsize=(9,6))
-plt.scatter(X_test[:, 0], X_test[:, 1], c=Y_test, cmap='bwr', edgecolors="k", label="Data points")
+    plt.figure(figsize=(9,6))
+    plt.scatter(X_test[:, 0], X_test[:, 1], c=Y_test, cmap='bwr', edgecolors="k", label="Data points")
 
-x1_min, x1_max = X_test[:, 0].min() - 1, X_test[:, 0].max() + 1
-x1_val = np.linspace(x1_min, x1_max, 200)
-x2_val = -(model.weight[0] * x1_val + model.bias) / model.weight[1]
+    x1_min, x1_max = X_test[:, 0].min() - 1, X_test[:, 0].max() + 1
+    x1_val = np.linspace(x1_min, x1_max, 200)
+    x2_val = -(model.weight[0] * x1_val + model.bias) / model.weight[1]
 
-plt.plot(x1_val, x2_val, color="black", linestyle="--", label="Regression line", linewidth="2")
-plt.xlabel('Feature 1')
-plt.ylabel('Feature 2')
-plt.legend()
-plt.grid(True)
-plt.savefig("Logistical_regression_plot.png")
-plt.show()
+    plt.plot(x1_val, x2_val, color="black", linestyle="--", label="Regression line", linewidth="2")
+    plt.xlabel('Feature 1')
+    plt.ylabel('Feature 2')
+    plt.legend()
+    plt.grid(True)
+    plt.savefig("Logistical_regression_plot.png")
+    plt.show()
