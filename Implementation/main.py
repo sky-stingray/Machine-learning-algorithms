@@ -42,6 +42,8 @@ def evaluate_regresion(Y_true, Y_preds):
     print(f"Root Mean Squared Error (RSME): {np.sqrt(mean_squared_error(Y_true, Y_preds)):.2f}")
     print(f"R-Squared (R2): {r2_score(Y_true, Y_preds):.2f}")
 
+    # WAPE, MAPE, SMAPE, (because the above are not scale free)
+
 def preprocessing_pipeline(categorical_features, numerical_features):
     categorical_pipeline = Pipeline(steps=[
         ('imputer', SimpleImputer(strategy="constant", fill_value="missing")),
@@ -237,6 +239,6 @@ def run_houseprices_task():
 
 if __name__ == "__main__":
     warnings.filterwarnings('ignore')
-    #run_titanic_task(file='../Data/Titanic_dataset.csv')
+    run_titanic_task(file='../Data/Titanic_dataset.csv')
     print("="*50)
     run_houseprices_task()

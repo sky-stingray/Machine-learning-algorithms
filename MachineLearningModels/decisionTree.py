@@ -31,7 +31,7 @@ class DecisionTreeRegression:
         n_total = len(Y)
 
         for idx in range(n_features):
-            sort_i = np.argsort(X[:, idx]) # Makes it O(n log n). Look into Histrogram based splitting, makes it into O(N + B)
+            sort_i = np.argsort(X[:, idx]) # Makes it O(n log n). Look into Histrogram based splitting, makes it into O(N + B) where B is number of bins
             X_sorted = X[sort_i, idx]
             Y_sorted = Y[sort_i]
 
@@ -369,20 +369,20 @@ if __name__ == "__main__":
 
     # print(f"no. of alphas: {len(alphas)}")
 
-    # k_folds = 5
-    # kf = KFold(n_splits=k_folds, shuffle=True, random_state=31)
-    # alpha_score = {alpha: [] for alpha in alphas}
+    k_folds = 5
+    kf = KFold(n_splits=k_folds, shuffle=True, random_state=31)
+    alpha_score = {alpha: [] for alpha in alphas}
 
-    # for train_i, val_i in kf.split(X_train):
-    #     X_train_k, X_val_k = X_train[train_i], X_train[val_i]
-    #     Y_train_k, Y_val_k = Y_train[train_i], Y_train[val_i]
-    #     full = DecisionTreeRegression()._build_tree(X_train, Y_train, current_depth=0)
-    #     for alpha in alphas:
-    #         tree = DecisionTreeRegression()
-    #         tree._prune_from_existing(full, alpha)
-    #         tree.fit(X_train_k, Y_train_k)
-    #         preds = tree.predict(X_val_k)
-    #         alpha_score[alpha].append(mean_squared_error(Y_val_k, preds))
+    for train_i, val_i in kf.split(X_train):
+        X_train_k, X_val_k = X_train[train_i], X_train[val_i]
+        Y_train_k, Y_val_k = Y_train[train_i], Y_train[val_i]
+        full = DecisionTreeRegression()._build_tree(X_train, Y_train, current_depth=0)
+        for alpha in alphas:
+            tree = DecisionTreeRegression()
+            tree._prune_from_existing(full, alpha)
+            tree.fit(X_train_k, Y_train_k)
+            preds = tree.predict(X_val_k)
+            alpha_score[alpha].append(mean_squared_error(Y_val_k, preds))
 
     # mean_score = [np.mean(alpha_score[a]) for a in alphas]
     # best_alphas = alphas[np.argmin(mean_score)]

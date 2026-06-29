@@ -8,7 +8,7 @@ from svmClassifier import KernalSVMClassifier
 from sklearn.datasets import make_classification, make_regression, make_friedman1
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, mean_squared_error
-
+from sklearn.ensemble import RandomForestRegressor
 
 print("------ Regression Models ------\n")
 
@@ -39,6 +39,8 @@ boostReg.fit(X_train, Y_train)
 
 preds = boostReg.predict(X_test)
 print(f"MSE of Boosting of DTrees: {mean_squared_error(preds, Y_test):.3f}\n")
+
+
 
 print("------ Classification Models ------\n")
 
