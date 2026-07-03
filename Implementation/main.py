@@ -13,7 +13,7 @@ from sklearn.svm import SVC, SVR
 from sklearn.ensemble import BaggingClassifier, AdaBoostClassifier, RandomForestClassifier, RandomForestRegressor, BaggingRegressor, GradientBoostingRegressor
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
-from sklearn.model_selection import train_test_split, GridSearchCV, cross_val_score
+from sklearn.model_selection import train_test_split, GridSearchCV, cross_val_score, cross_val_predict
 from sklearn.metrics import accuracy_score, mean_squared_error, mean_absolute_error, recall_score, f1_score, confusion_matrix, r2_score
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -27,13 +27,13 @@ def evaluate_classification(Y_true, Y_pred, model_name):
     print(f"Recall: {recall_score(Y_true, Y_pred):.4f}")
     print(f"F1_Score: {f1_score(Y_true, Y_pred):.4f}")
 
-    cm = confusion_matrix(Y_true, Y_pred)
-    plt.figure(figsize=(5, 4))
-    sns.heatmap(cm, annot=True, fmt="d", cmap="Blues")
-    plt.title(f"Confusion Matrix ({model_name})")
-    plt.ylabel("Actual True Label")
-    plt.xlabel("Model Prediction")
-    plt.show()
+    # cm = confusion_matrix(Y_true, Y_pred)
+    # plt.figure(figsize=(5, 4))
+    # sns.heatmap(cm, annot=True, fmt="d", cmap="Blues")
+    # plt.title(f"Confusion Matrix ({model_name})")
+    # plt.ylabel("Actual True Label")
+    # plt.xlabel("Model Prediction")
+    # plt.show()
 
 
 def evaluate_regresion(Y_true, Y_preds):
@@ -43,6 +43,8 @@ def evaluate_regresion(Y_true, Y_preds):
     print(f"R-Squared (R2): {r2_score(Y_true, Y_preds):.2f}")
 
     # WAPE, MAPE, SMAPE, (because the above are not scale free)
+    print(f"Weighted Absolute Percentage Error (WAPE): {np.sum(np.abs(Y_true - Y_preds)) / np.sum(np.abs(Y_true)):.2f}")
+    print(f"Symmetric Mean Absolute Percetage Error (SMAPE): {np.mean((np.abs(Y_true - Y_preds)) / (np.abs(Y_true) + np.abs(Y_preds))) * 100:.2f}")
 
 def preprocessing_pipeline(categorical_features, numerical_features):
     categorical_pipeline = Pipeline(steps=[
@@ -98,7 +100,7 @@ def run_titanic_task(file=None):
             'params': {"classifier__C" : [0.01, 0.05, 0.09, 0.02, 0.03, 0.1, 1.0, 10.0]}
         },
         'SVM Classifier': {
-            'model': SVC(),
+            'model': SVC(probability=True),
             'params': {"classifier__C": [0.01, 1.0, 10.0, 0.1],
                        "classifier__kernel": ['linear', 'rbf', 'poly', 'sigmoid'],
                         }
@@ -122,6 +124,8 @@ def run_titanic_task(file=None):
         }
     }
 
+    best_models = {}
+
     for name, config in models.items():
         pipeline = Pipeline(steps=[
             ("preprocessing", preprocessor),
@@ -131,11 +135,23 @@ def run_titanic_task(file=None):
         GSCV = GridSearchCV(pipeline, config["params"], cv=5, n_jobs=-1, scoring="accuracy")
         GSCV.fit(X_train, Y_train)
 
+        best_models[name] = GSCV.best_estimator_
+
         Y_pred = GSCV.predict(X_test)
         print(f"Model: {name}")
         print(f"Best Params: {GSCV.best_params_}")
         evaluate_classification(Y_test, Y_pred, name)
         print("")
+
+    return {
+        'models': best_models,
+        'X_train': X_train,
+        'X_test': X_test,
+        'Y_train': Y_train,
+        'Y_test': Y_test,
+        'categorical_features': categorical_features,
+        'numerical_features': numerical_features,
+    }
 
 def run_houseprices_task():
     print("------ Starting House Prices Dataset ------")
@@ -213,21 +229,25 @@ def run_houseprices_task():
         }
     }
 
+    best_models = {}
+
     for name, config in models.items():
         pipeline = Pipeline(steps=[
             ("preprocessing", preprocessor),
             ("regressor", config["model"])
         ])
 
-        GSCV = GridSearchCV(pipeline, config["params"], cv=5, n_jobs=-1, scoring="accuracy")
+        GSCV = GridSearchCV(pipeline, config["params"], cv=5, n_jobs=-1, scoring="neg_root_mean_squared_error")
         GSCV.fit(X_train, Y_train)
+
+        best_models[name] = GSCV.best_estimator_
 
         Y_pred = GSCV.predict(X_test)
         print(f"Model: {name}")
         print(f"Best Params: {GSCV.best_params_}")
         evaluate_regresion(Y_test, Y_pred)
         print("")
-        
+
     study = optuna.create_study(direction="minimize", study_name="Random Forest Housing Prices")
 
     study.optimize(objective, n_trials=30)
@@ -236,9 +256,45 @@ def run_houseprices_task():
     for key, value in study.best_params.items():
         print(f"{key}: {value}")
 
+    best_rf = RandomForestRegressor(
+        n_estimators=study.best_params['n_estimator'],
+        max_depth=study.best_params['max_depth'],
+        min_samples_split=study.best_params['min_samples_split'],
+        min_samples_leaf=study.best_params['min_samples_leaf'],
+        n_jobs=-1
+    )
+    rf_pipeline = Pipeline(steps=[
+        ("preprocessing", preprocessor),
+        ("regressor", best_rf)
+    ])
+    rf_pipeline.fit(X_train, Y_train)
+    best_models['Random Forest (Optuna)'] = rf_pipeline
+
+    Y_pred_rf = rf_pipeline.predict(X_test)
+    print(f"\nModel: Random Forest (Optuna)")
+    evaluate_regresion(Y_test, Y_pred_rf)
+
+    return {
+        'models': best_models,
+        'X_train': X_train,
+        'X_test': X_test,
+        'Y_train': Y_train,
+        'Y_test': Y_test,
+        'numerical_features': numeric_features,
+    }
+
 
 if __name__ == "__main__":
     warnings.filterwarnings('ignore')
-    run_titanic_task(file='../Data/Titanic_dataset.csv')
-    print("="*50)
-    run_houseprices_task()
+
+    titanic_results = run_titanic_task(file='../Data/Titanic_dataset.csv')
+    if titanic_results:
+        from bayesian_stacking import run_bhs_classification
+        run_bhs_classification(titanic_results)
+
+    print("=" * 50)
+
+    housing_results = run_houseprices_task()
+    if housing_results:
+        from bayesian_stacking import run_bhs_regression
+        run_bhs_regression(housing_results)
